@@ -37,6 +37,14 @@ public final class Respuestas {
     public record Compartido(Long eventoId, String evento, String usuario, String red, LocalDateTime fecha) {
     }
 
+    // Administracion (solo ADMIN): usuarios y comentarios con su estado de moderacion
+    public record Usuario(Long id, String nombre, String email, String rol, boolean bloqueado) {
+    }
+
+    public record ComentarioAdmin(Long id, Long eventoId, String evento, String autor, String autorEmail, String texto,
+                                  LocalDateTime fecha, boolean oculto, String motivo) {
+    }
+
     // Formato de error de la API: mensaje general y, si hubo validacion, el detalle por campo
     public record ErrorApi(String error, Map<String, String> detalles) {
 

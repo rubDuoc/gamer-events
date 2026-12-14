@@ -20,6 +20,8 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(requests -> requests
                 // Paginas publicas: inicio, registro, login y recursos estaticos
                 .requestMatchers("/", "/home", "/registro", "/login", "/css/**", "/error").permitAll()
+                // Administracion de usuarios y moderacion de comentarios: solo rol ADMIN
+                .requestMatchers("/admin/**").hasRole("ADMIN")
                 // Todo lo demas (perfil, eventos) requiere autenticacion
                 .anyRequest().authenticated()
             )

@@ -26,6 +26,8 @@ public class UsuarioDetailsService implements UserDetailsService {
                         .username(usuario.getEmail())
                         .password(usuario.getPassword())
                         .roles(usuario.getRol().name())
+                        // Cuenta bloqueada por un ADMIN: Spring Security rechaza el login
+                        .disabled(usuario.isBloqueado())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
     }

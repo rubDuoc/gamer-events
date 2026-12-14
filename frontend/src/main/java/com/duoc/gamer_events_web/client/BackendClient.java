@@ -2,8 +2,10 @@ package com.duoc.gamer_events_web.client;
 
 import com.duoc.gamer_events_web.model.Evento;
 import com.duoc.gamer_events_web.model.EventoForm;
+import com.duoc.gamer_events_web.model.NuevoUsuarioForm;
 import com.duoc.gamer_events_web.model.Perfil;
 import com.duoc.gamer_events_web.model.RegistroForm;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
@@ -29,8 +31,14 @@ public class BackendClient {
 
     private final RestClient restClient;
 
+    @Autowired
     public BackendClient(@Value("${backend.url}") String backendUrl) {
-        this.restClient = RestClient.builder().baseUrl(backendUrl).build();
+        this(RestClient.builder(), backendUrl);
+    }
+
+    // Permite probar el cliente con un servidor simulado (MockRestServiceServer) sin levantar el backend
+    BackendClient(RestClient.Builder builder, String backendUrl) {
+        this.restClient = builder.baseUrl(backendUrl).build();
     }
 
     public Respuestas.Token login(String email, String password) {
@@ -185,6 +193,52 @@ public class BackendClient {
                 .headers(h -> h.setBearerAuth(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("red", red))
+                .retrieve().toBodilessEntity();
+    }
+
+    // ---------------- Administracion (solo ADMIN): usuarios y moderacion de comentarios
+    public List<Respuestas.Usuario> adminUsuarios(String token) {
+        return restClient.get().uri("/api/admin/usuarios")
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve().body(new ParameterizedTypeReference<List<Respuestas.Usuario>>() { });
+    }
+
+    public void adminCrearUsuario(String token, NuevoUsuarioForm form) {
+        restClient.post().uri("/api/admin/usuarios")
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("nombre", form.getNombre(), "email", form.getEmail(), "password", form.getPassword(),
+                        "rol", form.getRol()))
+                .retrieve().toBodilessEntity();
+    }
+
+    public void adminCambiarRol(String token, Long usuarioId, String rol) {
+        restClient.put().uri("/api/admin/usuarios/{id}/rol", usuarioId)
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("rol", rol))
+                .retrieve().toBodilessEntity();
+    }
+
+    public void adminCambiarBloqueo(String token, Long usuarioId, boolean bloqueado) {
+        restClient.put().uri("/api/admin/usuarios/{id}/bloqueo", usuarioId)
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("bloqueado", bloqueado))
+                .retrieve().toBodilessEntity();
+    }
+
+    public List<Respuestas.ComentarioAdmin> adminComentarios(String token) {
+        return restClient.get().uri("/api/admin/comentarios")
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve().body(new ParameterizedTypeReference<List<Respuestas.ComentarioAdmin>>() { });
+    }
+
+    public void adminModerarComentario(String token, Long comentarioId, boolean oculto, String motivo) {
+        restClient.put().uri("/api/admin/comentarios/{id}/moderacion", comentarioId)
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("oculto", oculto, "motivo", motivo == null ? "" : motivo))
                 .retrieve().toBodilessEntity();
     }
 

@@ -193,12 +193,7 @@ public class EventoController {
     }
 
     private static String mensaje(HttpClientErrorException e) {
-        try {
-            Respuestas.ErrorApi error = e.getResponseBodyAs(Respuestas.ErrorApi.class);
-            return error != null && error.mensaje() != null ? error.mensaje() : "No se pudo completar la accion";
-        } catch (RuntimeException ex) {
-            return "No se pudo completar la accion";
-        }
+        return MensajesApi.de(e);
     }
 
     private static boolean esAdmin(Authentication auth) {

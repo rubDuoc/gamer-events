@@ -7,7 +7,6 @@ import com.duoc.gamer_events.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -40,10 +39,6 @@ public class UsuarioService {
 
     public String obtenerNombre(String email) {
         return usuarioRepository.findByEmail(email).map(Usuario::getNombre).orElse(email);
-    }
-
-    public List<Usuario> listar() {
-        return usuarioRepository.findAll();
     }
 
     private String normalizar(String email) {

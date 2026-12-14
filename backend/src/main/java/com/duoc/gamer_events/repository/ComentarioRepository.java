@@ -7,5 +7,9 @@ import java.util.List;
 
 public interface ComentarioRepository extends JpaRepository<Comentario, Long> {
 
-    List<Comentario> findByEventoIdOrderByFechaAsc(Long eventoId);
+    // Comentarios visibles de un evento (sin los ocultados por moderacion)
+    List<Comentario> findByEventoIdAndOcultoFalseOrderByFechaAsc(Long eventoId);
+
+    // Todos los comentarios, del mas reciente al mas antiguo (panel de moderacion del ADMIN)
+    List<Comentario> findAllByOrderByFechaDesc();
 }

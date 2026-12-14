@@ -32,25 +32,32 @@ public class ComunidadService {
     private final ComentarioRepository comentarioRepository;
     private final ValoracionRepository valoracionRepository;
     private final CompartidoRepository compartidoRepository;
+    private final FiltroContenido filtroContenido;
 
     public ComunidadService(EventoRepository eventoRepository, UsuarioRepository usuarioRepository,
                             ComentarioRepository comentarioRepository, ValoracionRepository valoracionRepository,
-                            CompartidoRepository compartidoRepository) {
+                            CompartidoRepository compartidoRepository, FiltroContenido filtroContenido) {
         this.eventoRepository = eventoRepository;
         this.usuarioRepository = usuarioRepository;
         this.comentarioRepository = comentarioRepository;
         this.valoracionRepository = valoracionRepository;
         this.compartidoRepository = compartidoRepository;
+        this.filtroContenido = filtroContenido;
     }
 
     // ---------------- Comentarios
     @Transactional(readOnly = true)
     public List<ComentarioResponse> comentarios(Long eventoId) {
         buscarEvento(eventoId);
-        return comentarioRepository.findByEventoIdOrderByFechaAsc(eventoId).stream().map(ComentarioResponse::from).toList();
+        return comentarioRepository.findByEventoIdAndOcultoFalseOrderByFechaAsc(eventoId).stream().map(ComentarioResponse::from).toList();
     }
 
+    // Antes de publicar se revisa que el comentario no tenga lenguaje ofensivo ni contenido ilegal
     public ComentarioResponse comentar(Long eventoId, String texto, String email) {
+        if (filtroContenido.esInapropiado(texto)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El comentario contiene lenguaje ofensivo o contenido ilegal y no fue publicado");
+        }
         Comentario comentario = new Comentario(buscarEvento(eventoId), buscarUsuario(email), texto.trim());
         return ComentarioResponse.from(comentarioRepository.save(comentario));
     }
