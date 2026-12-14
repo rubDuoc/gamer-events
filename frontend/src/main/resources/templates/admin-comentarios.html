@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Moderación de comentarios')}"><title>Gamer Events</title></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <h1>Moderación de comentarios</h1>
+    <p class="meta">Los comentarios con lenguaje ofensivo o contenido ilegal se rechazan al publicarse. Aquí puedes
+        ocultar los que se reporten o se escapen del filtro, indicando el motivo.</p>
+    <p class="meta" th:text="${comentarios.size()} + ' comentarios, ' + ${ocultos} + ' ocultos'">0 comentarios</p>
+
+    <div class="alert ok" th:if="${mensaje}" th:text="${mensaje}">Mensaje</div>
+    <div class="alert error" th:if="${error}" th:text="${error}">Error</div>
+
+    <p class="meta" th:if="${#lists.isEmpty(comentarios)}">Todavía no hay comentarios.</p>
+
+    <div class="comentario" th:each="c : ${comentarios}" th:classappend="${c.oculto} ? 'oculto'">
+        <p class="meta">
+            <strong th:text="${c.autor}">Autor</strong> en
+            <a th:href="@{/eventos/{id}(id=${c.eventoId})}" th:text="${c.evento}">Evento</a> ·
+            <span th:text="${#temporals.format(c.fecha, 'dd-MM-yyyy HH:mm')}">fecha</span>
+            <span class="tag" th:if="${c.oculto}">Oculto</span>
+        </p>
+        <p th:text="${c.texto}">Texto del comentario</p>
+        <p class="meta" th:if="${c.oculto}" th:text="'Motivo: ' + ${c.motivo}">Motivo</p>
+
+        <form th:if="${!c.oculto}" th:action="@{/admin/comentarios/{id}/moderacion(id=${c.id})}" method="post" class="fila">
+            <input type="hidden" name="oculto" value="true">
+            <label>Motivo
+                <input type="text" name="motivo" required maxlength="200" placeholder="Ej: lenguaje ofensivo">
+            </label>
+            <button type="submit" class="btn">Ocultar</button>
+        </form>
+        <form th:if="${c.oculto}" th:action="@{/admin/comentarios/{id}/moderacion(id=${c.id})}" method="post" class="inline">
+            <input type="hidden" name="oculto" value="false">
+            <button type="submit" class="btn secundario">Volver a publicar</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

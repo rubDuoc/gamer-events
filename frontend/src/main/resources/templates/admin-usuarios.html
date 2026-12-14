@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gestión de usuarios')}"><title>Gamer Events</title></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <h1>Gestión de usuarios</h1>
+    <p class="meta">Administra los usuarios y administradores del sitio. Una cuenta bloqueada no puede iniciar sesión.</p>
+
+    <div class="alert ok" th:if="${mensaje}" th:text="${mensaje}">Mensaje</div>
+    <div class="alert error" th:if="${error}" th:text="${error}">Error</div>
+
+    <div class="tabla-scroll">
+        <table class="tabla">
+            <thead>
+            <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${usuarios}">
+                <td th:text="${u.nombre}">Nombre</td>
+                <td th:text="${u.email}">correo</td>
+                <td><span class="tag" th:text="${u.rol}">USER</span></td>
+                <td th:text="${u.bloqueado} ? 'Bloqueada' : 'Activa'">Activa</td>
+                <td>
+                    <span class="meta" th:if="${u.email == emailAdmin}">Tu cuenta</span>
+                    <th:block th:unless="${u.email == emailAdmin}">
+                        <form th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post" class="inline">
+                            <input type="hidden" name="rol" th:value="${u.rol == 'ADMIN'} ? 'USER' : 'ADMIN'">
+                            <button type="submit" class="btn secundario"
+                                    th:text="${u.rol == 'ADMIN'} ? 'Quitar ADMIN' : 'Hacer ADMIN'">Hacer ADMIN</button>
+                        </form>
+                        <form th:action="@{/admin/usuarios/{id}/bloqueo(id=${u.id})}" method="post" class="inline">
+                            <input type="hidden" name="bloqueado" th:value="${!u.bloqueado}">
+                            <button type="submit" class="btn secundario"
+                                    th:text="${u.bloqueado} ? 'Desbloquear' : 'Bloquear'">Bloquear</button>
+                        </form>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <section class="detalle form-box">
+        <h2>Crear usuario o administrador</h2>
+        <form th:action="@{/admin/usuarios}" th:object="${nuevoUsuarioForm}" method="post">
+            <div class="alert error" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}">Error</div>
+            <label>Nombre
+                <input type="text" th:field="*{nombre}" required minlength="3" maxlength="100">
+                <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+            </label>
+            <label>Correo
+                <input type="email" th:field="*{email}" required maxlength="150">
+                <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+            </label>
+            <label>Contraseña
+                <input type="password" th:field="*{password}" required minlength="8" maxlength="64" autocomplete="new-password">
+                <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+            </label>
+            <label>Rol
+                <select th:field="*{rol}">
+                    <option value="USER">Usuario</option>
+                    <option value="ADMIN">Administrador</option>
+                </select>
+                <span class="field-error" th:if="${#fields.hasErrors('rol')}" th:errors="*{rol}"></span>
+            </label>
+            <button type="submit" class="btn">Crear</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

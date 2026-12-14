@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
@@ -42,6 +43,15 @@ public class Comentario {
 
     @Column(nullable = false)
     private LocalDateTime fecha;
+
+    // Moderacion: un ADMIN puede ocultar un comentario ofensivo o ilegal (deja de mostrarse en el evento)
+    @Setter
+    @Column(nullable = false)
+    private boolean oculto;
+
+    @Setter
+    @Column(length = 200)
+    private String motivoModeracion;
 
     public Comentario(Evento evento, Usuario usuario, String texto) {
         this.evento = evento;

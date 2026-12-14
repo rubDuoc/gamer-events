@@ -60,6 +60,11 @@ public class Usuario {
     private boolean notificarNuevosEventos;
     private boolean notificarRecordatorios;
 
+    // Un ADMIN puede bloquear una cuenta: no puede iniciar sesion y su token deja de ser valido.
+    // Se guarda como "bloqueado" (falso por defecto) para que las cuentas existentes sigan activas.
+    @Column(nullable = false)
+    private boolean bloqueado;
+
     public Usuario(String nombre, String email, String password, Rol rol) {
         this.nombre = nombre;
         this.email = email;

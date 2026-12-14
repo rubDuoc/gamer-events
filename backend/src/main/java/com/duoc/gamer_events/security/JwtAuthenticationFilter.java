@@ -40,6 +40,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String email = jwtService.obtenerEmail(header.substring(PREFIJO.length()));
                 // Se vuelve a cargar el usuario desde la BD para usar sus roles actuales
                 UserDetails usuario = userDetailsService.loadUserByUsername(email);
+                // Si la cuenta fue bloqueada despues de emitir el token, el token deja de servir
+                if (!usuario.isEnabled()) {
+                    throw new IllegalArgumentException("Cuenta bloqueada");
+                }
                 SecurityContext contexto = SecurityContextHolder.createEmptyContext();
                 contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
                         usuario, null, usuario.getAuthorities()));

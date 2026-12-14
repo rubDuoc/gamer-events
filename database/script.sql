@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     notificar_por_email      BIT(1)       NOT NULL,
     notificar_nuevos_eventos BIT(1)       NOT NULL,
     notificar_recordatorios  BIT(1)       NOT NULL,
+    bloqueado                BIT(1)       NOT NULL DEFAULT b'0',  -- cuenta bloqueada por un ADMIN
     PRIMARY KEY (id),
     UNIQUE KEY uk_usuarios_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -154,6 +155,8 @@ CREATE TABLE IF NOT EXISTS comentarios (
     usuario_id BIGINT       NOT NULL,
     texto      VARCHAR(500) NOT NULL,
     fecha      DATETIME(6)  NOT NULL,
+    oculto            BIT(1)       NOT NULL DEFAULT b'0',  -- ocultado por un ADMIN (moderacion)
+    motivo_moderacion VARCHAR(200) DEFAULT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_comentarios_evento FOREIGN KEY (evento_id) REFERENCES eventos (id) ON DELETE CASCADE,
     CONSTRAINT fk_comentarios_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id) ON DELETE CASCADE

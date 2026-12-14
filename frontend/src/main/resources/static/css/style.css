@@ -173,3 +173,11 @@ textarea, input[type="file"], input[type="url"], input[type="time"] {
 .link-peligro { background: none; border: 0; color: var(--error); cursor: pointer; padding: 0; font: inherit; }
 .compartidos { list-style: none; padding: 0; }
 .compartidos li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+/* Administracion: tablas de usuarios y comentarios ocultos */
+.tabla-scroll { overflow-x: auto; margin-bottom: 24px; }
+.tabla { width: 100%; border-collapse: collapse; min-width: 640px; }
+.tabla th, .tabla td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.tabla th { color: var(--muted); font-weight: 600; }
+.tabla form.inline { margin-right: 6px; }
+.comentario.oculto { opacity: 0.6; }
