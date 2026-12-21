@@ -25,7 +25,8 @@
                 <td>
                     <span class="meta" th:if="${u.email == emailAdmin}">Tu cuenta</span>
                     <th:block th:unless="${u.email == emailAdmin}">
-                        <form th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post" class="inline">
+                        <form th:action="@{/admin/usuarios/{id}/rol(id=${u.id})}" method="post" class="inline"
+                              th:unless="${u.rol == 'EMPRESA'}">
                             <input type="hidden" name="rol" th:value="${u.rol == 'ADMIN'} ? 'USER' : 'ADMIN'">
                             <button type="submit" class="btn secundario"
                                     th:text="${u.rol == 'ADMIN'} ? 'Quitar ADMIN' : 'Hacer ADMIN'">Hacer ADMIN</button>
@@ -62,6 +63,7 @@
                 <select th:field="*{rol}">
                     <option value="USER">Usuario</option>
                     <option value="ADMIN">Administrador</option>
+                    <option value="EMPRESA">Empresa</option>
                 </select>
                 <span class="field-error" th:if="${#fields.hasErrors('rol')}" th:errors="*{rol}"></span>
             </label>

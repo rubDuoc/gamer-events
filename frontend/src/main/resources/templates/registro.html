@@ -20,6 +20,12 @@
             <input type="password" th:field="*{password}" required minlength="8" maxlength="64">
             <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
         </label>
+        <label>Tipo de cuenta
+            <select th:field="*{empresa}">
+                <option value="false">Jugador</option>
+                <option value="true">Empresa (publica marcas y publicidad)</option>
+            </select>
+        </label>
         <button type="submit" class="btn">Registrarme</button>
     </form>
     <p>¿Ya tienes cuenta? <a th:href="@{/login}">Inicia sesión</a></p>

@@ -2,9 +2,7 @@ package com.duoc.gamer_events.service;
 
 import com.duoc.gamer_events.dto.EventoRequest;
 import com.duoc.gamer_events.model.Evento;
-import com.duoc.gamer_events.model.Marca;
 import com.duoc.gamer_events.repository.EventoRepository;
-import com.duoc.gamer_events.repository.MarcaRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -24,8 +22,7 @@ import static org.mockito.Mockito.when;
 class EventoServiceTest {
 
     private final EventoRepository eventos = mock(EventoRepository.class);
-    private final MarcaRepository marcas = mock(MarcaRepository.class);
-    private final EventoService service = new EventoService(eventos, marcas);
+    private final EventoService service = new EventoService(eventos);
 
     @Test
     void losFiltrosVaciosSeIgnoran() {
@@ -61,12 +58,10 @@ class EventoServiceTest {
         when(eventos.categorias()).thenReturn(List.of("Torneo"));
         when(eventos.ubicaciones()).thenReturn(List.of("Santiago"));
         when(eventos.findByDestacadoTrueOrderByFechaAsc()).thenReturn(List.of());
-        when(marcas.findAll()).thenReturn(List.of(new Marca("PixelForge")));
         assertThat(service.obtenerPorId(1L)).isEmpty();
         assertThat(service.categorias()).containsExactly("Torneo");
         assertThat(service.ubicaciones()).containsExactly("Santiago");
         assertThat(service.destacados()).isEmpty();
-        assertThat(service.marcas()).containsExactly("PixelForge");
         assertThat(service.proximos(3)).isEmpty();
     }
 }

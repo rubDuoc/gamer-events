@@ -1,5 +1,8 @@
 package com.duoc.gamer_events.controller.api;
 
+import com.duoc.gamer_events.dto.EmpresaDtos.MarcaPublica;
+import com.duoc.gamer_events.model.Seccion;
+import com.duoc.gamer_events.service.MarcaService;
 import com.duoc.gamer_events.dto.EventoRequest;
 import com.duoc.gamer_events.dto.FiltrosResponse;
 import com.duoc.gamer_events.dto.InicioResponse;
@@ -27,15 +30,30 @@ import java.util.List;
 public class EventoApiController {
 
     private final EventoService eventoService;
+    private final MarcaService marcaService;
 
-    public EventoApiController(EventoService eventoService) {
+    public EventoApiController(EventoService eventoService, MarcaService marcaService) {
         this.eventoService = eventoService;
+        this.marcaService = marcaService;
     }
 
-    // [Publica] proximos eventos, destacados y marcas asociadas
+    // [Publica] proximos eventos, destacados y la publicidad que las empresas eligieron mostrar en el inicio
     @GetMapping("/inicio")
     public InicioResponse inicio() {
-        return new InicioResponse(eventoService.proximos(3), eventoService.destacados(), eventoService.marcas());
+        return new InicioResponse(eventoService.proximos(3), eventoService.destacados(),
+                marcaService.publicidad(Seccion.INICIO));
+    }
+
+    // [Publica] publicidad de una seccion del sitio (INICIO o EVENTOS)
+    @GetMapping("/publicidad")
+    public List<MarcaPublica> publicidad(@RequestParam Seccion seccion) {
+        return marcaService.publicidad(seccion);
+    }
+
+    // [Privada] marcas que estaran presentes en un evento
+    @GetMapping("/eventos/{id}/marcas")
+    public List<MarcaPublica> marcasDelEvento(@PathVariable Long id) {
+        return marcaService.presentesEn(id);
     }
 
     // [Privada] buscar eventos por categoria, fecha y ubicacion

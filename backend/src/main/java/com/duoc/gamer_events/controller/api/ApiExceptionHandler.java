@@ -43,6 +43,13 @@ public class ApiExceptionHandler {
         return responder(HttpStatus.BAD_REQUEST, "Archivo ausente o demasiado grande (maximo 2 MB)");
     }
 
+    // Parametro ausente o con un valor que no corresponde (por ejemplo una seccion o fecha que no existe)
+    @ExceptionHandler({org.springframework.web.bind.MissingServletRequestParameterException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ErrorResponse> parametroInvalido(Exception e) {
+        return responder(HttpStatus.BAD_REQUEST, "Parametro ausente o invalido");
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> jsonInvalido(HttpMessageNotReadableException e) {
         return responder(HttpStatus.BAD_REQUEST, "El cuerpo de la peticion no es un JSON valido");

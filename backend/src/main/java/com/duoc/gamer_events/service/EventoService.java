@@ -2,9 +2,7 @@ package com.duoc.gamer_events.service;
 
 import com.duoc.gamer_events.dto.EventoRequest;
 import com.duoc.gamer_events.model.Evento;
-import com.duoc.gamer_events.model.Marca;
 import com.duoc.gamer_events.repository.EventoRepository;
-import com.duoc.gamer_events.repository.MarcaRepository;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 
@@ -17,11 +15,9 @@ import java.util.Optional;
 public class EventoService {
 
     private final EventoRepository eventoRepository;
-    private final MarcaRepository marcaRepository;
 
-    public EventoService(EventoRepository eventoRepository, MarcaRepository marcaRepository) {
+    public EventoService(EventoRepository eventoRepository) {
         this.eventoRepository = eventoRepository;
-        this.marcaRepository = marcaRepository;
     }
 
     public List<Evento> buscar(String categoria, LocalDate fecha, String ubicacion) {
@@ -64,10 +60,6 @@ public class EventoService {
 
     public List<String> ubicaciones() {
         return eventoRepository.ubicaciones();
-    }
-
-    public List<String> marcas() {
-        return marcaRepository.findAll().stream().map(Marca::getNombre).toList();
     }
 
     private String vacioANulo(String valor) {

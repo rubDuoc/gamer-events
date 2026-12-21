@@ -12,6 +12,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
+import java.time.Instant;
+
 // Valida el login del formulario contra la API del backend (/api/auth/login) y guarda el JWT recibido
 @Component
 public class ApiAuthenticationProvider implements AuthenticationProvider {
@@ -28,9 +30,7 @@ public class ApiAuthenticationProvider implements AuthenticationProvider {
         String password = String.valueOf(authentication.getCredentials());
         try {
             Respuestas.Token respuesta = backendClient.login(email, password);
-            UsuarioSesion usuario = new UsuarioSesion(respuesta.email(), respuesta.nombre(), respuesta.token());
-            return UsernamePasswordAuthenticationToken.authenticated(usuario, null,
-                    respuesta.roles().stream().map(SimpleGrantedAuthority::new).toList());
+            return autenticacion(respuesta);
         } catch (HttpClientErrorException e) {
             // 400 o 401 del backend: mismo mensaje, sin revelar si el correo existe
             throw new BadCredentialsException("Correo o contraseña incorrectos");
@@ -42,5 +42,13 @@ public class ApiAuthenticationProvider implements AuthenticationProvider {
     @Override
     public boolean supports(Class<?> authentication) {
         return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);
+    }
+
+    // Usuario de la sesion con sus tokens y roles (tambien se usa al renovar el JWT)
+    public static Authentication autenticacion(Respuestas.Token respuesta) {
+        UsuarioSesion usuario = new UsuarioSesion(respuesta.email(), respuesta.nombre(), respuesta.token(),
+                respuesta.refreshToken(), Instant.now().plusSeconds(respuesta.expiraEnSegundos()));
+        return UsernamePasswordAuthenticationToken.authenticated(usuario, null,
+                respuesta.roles().stream().map(SimpleGrantedAuthority::new).toList());
     }
 }

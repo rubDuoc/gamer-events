@@ -24,10 +24,11 @@ public class UsuarioService {
         return usuarioRepository.existsByEmail(normalizar(email));
     }
 
-    // Registra al usuario con rol USER; la contraseña nunca se guarda en texto plano
+    // Registra al jugador (rol USER) o a la empresa (rol EMPRESA); nunca se puede registrar un ADMIN.
+    // La contraseña nunca se guarda en texto plano
     public Usuario registrar(RegistroForm form) {
         return usuarioRepository.save(nuevoUsuario(form.getNombre().trim(), normalizar(form.getEmail()),
-                form.getPassword(), Rol.USER));
+                form.getPassword(), form.isEmpresa() ? Rol.EMPRESA : Rol.USER));
     }
 
     public Usuario nuevoUsuario(String nombre, String email, String password, Rol rol) {

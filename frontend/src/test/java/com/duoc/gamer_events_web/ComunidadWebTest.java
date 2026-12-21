@@ -126,7 +126,7 @@ class ComunidadWebTest {
 
     private static UsernamePasswordAuthenticationToken sesion() {
         return UsernamePasswordAuthenticationToken.authenticated(
-                new UsuarioSesion("jugador1@gamerevents.cl", "Jugador Uno", TOKEN), null,
+                new UsuarioSesion("jugador1@gamerevents.cl", "Jugador Uno", TOKEN, null, null), null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));
     }
 }

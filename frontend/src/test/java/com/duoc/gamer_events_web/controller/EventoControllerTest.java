@@ -42,7 +42,7 @@ class EventoControllerTest {
 
     private final BackendClient backend = mock(BackendClient.class);
     private final EventoController controller = new EventoController(backend);
-    private final UsuarioSesion ana = new UsuarioSesion("jugador1@gamerevents.cl", "Ana", "jwt");
+    private final UsuarioSesion ana = new UsuarioSesion("jugador1@gamerevents.cl", "Ana", "jwt", null, null);
     private Evento evento;
 
     @BeforeEach

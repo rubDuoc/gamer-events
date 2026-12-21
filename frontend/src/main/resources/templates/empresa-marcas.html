@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mis marcas')}"><title>Gamer Events</title></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <h1>Mis marcas</h1>
+    <p class="meta">Publica la información de tus marcas, elige en qué secciones del sitio se muestra tu publicidad
+        y en qué eventos estarás presente.</p>
+
+    <div class="alert ok" th:if="${mensaje}" th:text="${mensaje}">Mensaje</div>
+    <div class="alert error" th:if="${error}" th:text="${error}">Error</div>
+
+    <p th:if="${#lists.isEmpty(marcas)}">Aún no tienes marcas publicadas.</p>
+    <div class="tabla-scroll" th:unless="${#lists.isEmpty(marcas)}">
+        <table class="tabla">
+            <thead>
+            <tr><th>Marca</th><th>Descripción</th><th>Secciones</th><th>Eventos</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="m : ${marcas}">
+                <td th:text="${m.nombre}">Marca</td>
+                <td th:text="${m.descripcion}">Descripción</td>
+                <td><span class="tag" th:each="s : ${m.secciones}" th:text="${s == 'INICIO'} ? 'Inicio' : 'Eventos'">Inicio</span></td>
+                <td th:text="${#lists.isEmpty(m.eventos)} ? '—' : ${#strings.listJoin(m.eventos.![nombre], ', ')}">eventos</td>
+                <td>
+                    <a th:href="@{/empresa/marcas(editar=${m.id})}" class="btn secundario">Editar</a>
+                    <form th:action="@{/empresa/marcas/{id}/eliminar(id=${m.id})}" method="post" class="inline">
+                        <button type="submit" class="link-peligro">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <section class="detalle form-box ancho">
+        <h2 th:text="${editando} ? 'Editar marca' : 'Nueva marca'">Nueva marca</h2>
+        <form th:action="${editando} ? @{/empresa/marcas/{id}(id=${editando})} : @{/empresa/marcas}"
+              th:object="${marcaForm}" method="post">
+            <div class="alert error" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}">Error</div>
+            <label>Nombre de la marca
+                <input type="text" th:field="*{nombre}" required minlength="2" maxlength="100">
+                <span class="field-error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></span>
+            </label>
+            <label>Información que deseas publicar
+                <input type="text" th:field="*{descripcion}" maxlength="300">
+                <span class="field-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}"></span>
+            </label>
+            <fieldset>
+                <legend>Secciones donde se muestra tu publicidad</legend>
+                <label class="opcion"><input type="checkbox" th:field="*{secciones}" value="INICIO"> Página de inicio</label>
+                <label class="opcion"><input type="checkbox" th:field="*{secciones}" value="EVENTOS"> Listado de eventos</label>
+                <span class="field-error" th:if="${#fields.hasErrors('secciones')}" th:errors="*{secciones}"></span>
+            </fieldset>
+            <fieldset>
+                <legend>Eventos en los que estarás presente</legend>
+                <label class="opcion" th:each="e : ${eventos}">
+                    <input type="checkbox" th:field="*{eventos}" th:value="${e.id}">
+                    <span th:text="${e.nombre}">Evento</span>
+                </label>
+            </fieldset>
+            <button type="submit" class="btn" th:text="${editando} ? 'Guardar cambios' : 'Publicar marca'">Publicar marca</button>
+            <a th:if="${editando}" th:href="@{/empresa/marcas}">Cancelar</a>
+        </form>
+    </section>
+</main>
+</body>
+</html>

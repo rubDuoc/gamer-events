@@ -50,6 +50,12 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void parametroAusenteOInvalidoEsUnErrorDelCliente() {
+        assertThat(handler.parametroInvalido(new org.springframework.web.bind.MissingServletRequestParameterException(
+                "seccion", "Seccion")).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void unErrorInesperadoNoMuestraElDetalleInterno() {
         ResponseEntity<ErrorResponse> r = handler.inesperado(new IllegalStateException("SQL: select * from usuarios"));
         assertThat(r.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);

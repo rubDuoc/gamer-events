@@ -39,6 +39,17 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void unaEmpresaSeRegistraConRolEmpresa() {
+        when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+        RegistroForm form = new RegistroForm();
+        form.setNombre("GameZone SpA");
+        form.setEmail("contacto@gamezone.cl");
+        form.setPassword("Empresa#2026");
+        form.setEmpresa(true);
+        assertThat(service.registrar(form).getRol()).isEqualTo(Rol.EMPRESA);
+    }
+
+    @Test
     void verificaSiExisteYObtieneElNombre() {
         when(repository.existsByEmail("ana@correo.cl")).thenReturn(true);
         when(repository.findByEmail("ana@correo.cl")).thenReturn(Optional.of(Datos.usuario(1L, "ana@correo.cl", Rol.USER)));

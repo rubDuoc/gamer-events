@@ -1,6 +1,7 @@
 package com.duoc.gamer_events_web.client;
 
 import com.duoc.gamer_events_web.model.EventoForm;
+import com.duoc.gamer_events_web.model.MarcaForm;
 import com.duoc.gamer_events_web.model.NuevoUsuarioForm;
 import com.duoc.gamer_events_web.model.Perfil;
 import com.duoc.gamer_events_web.model.RegistroForm;
@@ -65,12 +66,12 @@ class BackendClientTest {
                         MediaType.APPLICATION_JSON));
         servidor.expect(requestTo(API + "/api/auth/registro")).andRespond(withStatus(HttpStatus.CREATED));
         servidor.expect(requestTo(API + "/api/inicio"))
-                .andRespond(withSuccess("{\"proximos\":[],\"destacados\":[],\"marcas\":[\"Pixel\"]}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"proximos\":[],\"destacados\":[],\"marcas\":[{\"nombre\":\"Pixel\",\"descripcion\":\"Perifericos\"}]}", MediaType.APPLICATION_JSON));
         servidor.expect(requestTo(API + "/api/compartidos/recientes")).andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
         assertThat(cliente.login("ana@correo.cl", "Clave#2026").token()).isEqualTo("jwt");
         cliente.registrar(new RegistroForm());
-        assertThat(cliente.inicio().marcas()).containsExactly("Pixel");
+        assertThat(cliente.inicio().marcas()).extracting(Respuestas.MarcaPublica::nombre).containsExactly("Pixel");
         assertThat(cliente.compartidosRecientes()).isEmpty();
         servidor.verify();
     }
@@ -169,5 +170,44 @@ class BackendClientTest {
         MultipartFile roto = mock(MultipartFile.class);
         when(roto.getBytes()).thenThrow(new IOException("disco"));
         assertThatThrownBy(() -> cliente.subirFoto("jwt", 1L, roto)).isInstanceOf(UncheckedIOException.class);
+    }
+
+    @Test
+    void renovarYCerrarSesionUsanElTokenDeRenovacion() {
+        servidor.expect(requestTo(API + "/api/auth/refresh")).andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.refreshToken").value("r1"))
+                .andRespond(withSuccess("{\"token\":\"jwt2\",\"tipo\":\"Bearer\",\"expiraEnSegundos\":900,\"refreshToken\":\"r2\",\"email\":\"ana@correo.cl\",\"nombre\":\"Ana\",\"roles\":[\"ROLE_USER\"]}",
+                        MediaType.APPLICATION_JSON));
+        servidor.expect(requestTo(API + "/api/auth/logout")).andExpect(jsonPath("$.refreshToken").value("r2"))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+        assertThat(cliente.renovar("r1").refreshToken()).isEqualTo("r2");
+        cliente.cerrarSesion("r2");
+        servidor.verify();
+    }
+
+    @Test
+    void publicidadYMarcasDeLaEmpresa() {
+        servidor.expect(requestTo(API + "/api/publicidad?seccion=EVENTOS"))
+                .andRespond(withSuccess("[{\"nombre\":\"Pixel\",\"descripcion\":null}]", MediaType.APPLICATION_JSON));
+        espera(HttpMethod.GET, "/api/eventos/1/marcas", "[]");
+        espera(HttpMethod.GET, "/api/empresa/marcas",
+                "[{\"id\":1,\"nombre\":\"Pixel\",\"descripcion\":\"x\",\"secciones\":[\"INICIO\"],\"eventos\":[{\"id\":2,\"nombre\":\"LAN\"}]}]");
+        servidor.expect(requestTo(API + "/api/empresa/marcas")).andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", BEARER)).andExpect(jsonPath("$.nombre").value("Nueva"))
+                .andRespond(withStatus(HttpStatus.CREATED));
+        servidor.expect(requestTo(API + "/api/empresa/marcas/1")).andExpect(method(HttpMethod.PUT))
+                .andExpect(header("Authorization", BEARER)).andRespond(withSuccess());
+        servidor.expect(requestTo(API + "/api/empresa/marcas/1")).andExpect(method(HttpMethod.DELETE))
+                .andExpect(header("Authorization", BEARER)).andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        assertThat(cliente.publicidad("EVENTOS")).extracting(Respuestas.MarcaPublica::nombre).containsExactly("Pixel");
+        assertThat(cliente.marcasDelEvento("jwt", 1L)).isEmpty();
+        assertThat(cliente.misMarcas("jwt").get(0).eventos()).extracting(Respuestas.EventoResumen::nombre).containsExactly("LAN");
+        MarcaForm form = new MarcaForm();
+        form.setNombre("Nueva");
+        cliente.crearMarca("jwt", form);
+        cliente.actualizarMarca("jwt", 1L, form);
+        cliente.eliminarMarca("jwt", 1L);
+        servidor.verify();
     }
 }

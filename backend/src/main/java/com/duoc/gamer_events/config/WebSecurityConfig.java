@@ -34,11 +34,15 @@ public class WebSecurityConfig {
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(requests -> requests
-                // APIs publicas: login, registro, inicio y eventos compartidos por la comunidad
-                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/registro").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/inicio", "/api/compartidos/recientes").permitAll()
+                // APIs publicas: login, registro, renovacion y cierre de sesion (usan el token de renovacion),
+                // inicio, publicidad y eventos compartidos por la comunidad
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/registro", "/api/auth/refresh",
+                        "/api/auth/logout").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/inicio", "/api/publicidad", "/api/compartidos/recientes").permitAll()
                 // Solo administradores
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Solo empresas: gestion de sus marcas y publicidad
+                .requestMatchers("/api/empresa/**").hasRole("EMPRESA")
                 // Todo lo demas (eventos, perfil) requiere token
                 .anyRequest().authenticated()
             )

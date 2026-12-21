@@ -83,6 +83,7 @@ a:hover { text-decoration: underline; }
     color: var(--muted);
     font-weight: 600;
 }
+.marca small { display: block; font-weight: 400; margin-top: 4px; }
 
 /* Formularios */
 .form-box { max-width: 480px; }

@@ -1,11 +1,18 @@
 package com.duoc.gamer_events_web.config;
 
+import com.duoc.gamer_events_web.client.BackendClient;
 import com.duoc.gamer_events_web.security.ApiAuthenticationProvider;
+import com.duoc.gamer_events_web.security.RenovacionTokenFilter;
+import com.duoc.gamer_events_web.security.UsuarioSesion;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.web.client.RestClientException;
+
+import java.time.Clock;
 
 @Configuration
 @EnableWebSecurity
@@ -14,7 +21,8 @@ public class WebSecurityConfig {
     // Paginas web (Thymeleaf): login con formulario y sesion; las credenciales se validan en el backend
     @Bean
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http,
-                                                      ApiAuthenticationProvider apiAuthenticationProvider) throws Exception {
+                                                      ApiAuthenticationProvider apiAuthenticationProvider,
+                                                      BackendClient backendClient) throws Exception {
         http
             .authenticationProvider(apiAuthenticationProvider)
             .authorizeHttpRequests(requests -> requests
@@ -22,6 +30,8 @@ public class WebSecurityConfig {
                 .requestMatchers("/", "/home", "/registro", "/login", "/css/**", "/error").permitAll()
                 // Administracion de usuarios y moderacion de comentarios: solo rol ADMIN
                 .requestMatchers("/admin/**").hasRole("ADMIN")
+                // Gestion de marcas y publicidad: solo rol EMPRESA
+                .requestMatchers("/empresa/**").hasRole("EMPRESA")
                 // Todo lo demas (perfil, eventos) requiere autenticacion
                 .anyRequest().authenticated()
             )
@@ -30,7 +40,11 @@ public class WebSecurityConfig {
                 .defaultSuccessUrl("/eventos")
                 .permitAll()
             )
+            // Renueva el JWT de la sesion antes de que expire
+            .addFilterBefore(new RenovacionTokenFilter(backendClient, Clock.systemUTC()), AuthorizationFilter.class)
             .logout(logout -> logout
+                // Al cerrar sesion se revoca tambien el token de renovacion en el backend
+                .addLogoutHandler((request, response, auth) -> revocar(backendClient, auth))
                 .logoutSuccessUrl("/login?logout")
                 .permitAll()
             )
@@ -44,5 +58,15 @@ public class WebSecurityConfig {
                     + "frame-ancestors 'none'"))
             );
         return http.build();
+    }
+
+    static void revocar(BackendClient backendClient, org.springframework.security.core.Authentication auth) {
+        if (auth != null && auth.getPrincipal() instanceof UsuarioSesion usuario && usuario.refreshToken() != null) {
+            try {
+                backendClient.cerrarSesion(usuario.refreshToken());
+            } catch (RestClientException e) {
+                // Si el backend no responde la sesion igual se cierra; el token expira solo
+            }
+        }
     }
 }
