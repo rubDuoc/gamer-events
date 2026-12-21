@@ -1,6 +1,7 @@
 package com.duoc.gamer_events.dto;
 
 import com.duoc.gamer_events.model.Comentario;
+import com.duoc.gamer_events.model.PoliticaPassword;
 import com.duoc.gamer_events.model.Rol;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -26,8 +27,7 @@ public final class AdminDtos {
             @Size(max = 150, message = "El correo es demasiado largo")
             String email,
             @NotBlank(message = "La contraseña es obligatoria")
-            @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,64}$",
-                    message = "La contraseña debe tener entre 8 y 64 caracteres, mayuscula, minuscula, numero y simbolo")
+            @Pattern(regexp = PoliticaPassword.REGEX, message = PoliticaPassword.MENSAJE)
             String password,
             @NotNull(message = "El rol es obligatorio")
             Rol rol) {
