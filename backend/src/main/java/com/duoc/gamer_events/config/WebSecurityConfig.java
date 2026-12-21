@@ -2,6 +2,7 @@ package com.duoc.gamer_events.config;
 
 import com.duoc.gamer_events.security.JwtAuthenticationFilter;
 import com.duoc.gamer_events.security.JwtService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,20 +19,35 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import java.io.IOException;
+import java.util.Set;
 
 @Configuration
 @EnableWebSecurity
 public class WebSecurityConfig {
 
-    // API REST: sin sesion, se autentica con un token JWT en cada peticion
+    private static final Set<String> METODOS_SEGUROS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
+
+    // API REST: sin sesion, se autentica con un token JWT en cada peticion.
+    // java:S4502 revisado y aceptado: la API es stateless y el JWT viaja en el header Authorization, que el navegador
+    // nunca envia solo, por lo que un sitio externo no puede falsificar peticiones (OWASP CSRF Prevention Cheat Sheet).
+    // Aun asi la proteccion CSRF sigue activa para cualquier peticion que modifique datos y llegue con cookies.
+    @SuppressWarnings("java:S4502")
     @Bean
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, JwtService jwtService,
                                                       UserDetailsService userDetailsService) throws Exception {
         http
-            // El token viaja en el header Authorization y no en una cookie, por eso no aplica CSRF
-            .csrf(csrf -> csrf.disable())
+            // CSRF (OWASP A01): el JWT viaja en el header Authorization y la API no usa cookies, asi que un sitio
+            // externo no puede aprovechar credenciales guardadas en el navegador. En vez de desactivar CSRF, se exige
+            // el token CSRF a toda peticion que modifique datos y llegue con cookies (se rechaza con 403).
+            .csrf(csrf -> csrf.requireCsrfProtectionMatcher(WebSecurityConfig::modificaConCookies))
+            // Cabeceras de seguridad para la API (OWASP A05, REST Security Cheat Sheet): las respuestas JSON no se
+            // pueden cargar como pagina ni dentro de un iframe, y no se envia la URL de origen a otros sitios
+            .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(requests -> requests
                 // APIs publicas: login, registro, renovacion y cierre de sesion (usan el token de renovacion),
@@ -69,6 +85,12 @@ public class WebSecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    // Peticion que modifica datos (POST, PUT, PATCH, DELETE) y que trae cookies
+    static boolean modificaConCookies(HttpServletRequest request) {
+        return !METODOS_SEGUROS.contains(request.getMethod())
+                && request.getCookies() != null && request.getCookies().length > 0;
     }
 
     private static void responderError(HttpServletResponse response, int status, String mensaje) throws IOException {

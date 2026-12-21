@@ -1,6 +1,7 @@
 package com.duoc.gamer_events;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -121,7 +123,7 @@ class ApiSeguridadTest {
 
     @Test
     void registroPorApiCreaUsuarioQuePuedeIniciarSesion() throws Exception {
-        String body = "{\"nombre\":\"Api Gamer\",\"email\":\"api@gamerevents.cl\",\"password\":\"ClaveSegura123\"}";
+        String body = "{\"nombre\":\"Api Gamer\",\"email\":\"api@gamerevents.cl\",\"password\":\"ClaveSegura#123\"}";
         mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rol").value("USER"))
@@ -129,7 +131,61 @@ class ApiSeguridadTest {
         mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict());
 
-        login("api@gamerevents.cl", "ClaveSegura123");
+        login("api@gamerevents.cl", "ClaveSegura#123");
+    }
+
+    @Test
+    void registroRechazaContrasenasDebiles() throws Exception {
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Debil\",\"email\":\"debil@gamerevents.cl\",\"password\":\"12345678\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalles.password").value(org.hamcrest.Matchers.containsString("mayuscula")));
+    }
+
+    @Test
+    void cincoIntentosFallidosBloqueanElCorreoAunqueLuegoLaClaveSeaCorrecta() throws Exception {
+        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Fuerza Bruta\",\"email\":\"bruta@gamerevents.cl\",\"password\":\"Segura#2026\"}"))
+                .andExpect(status().isCreated());
+        String mala = "{\"email\":\"bruta@gamerevents.cl\",\"password\":\"Incorrecta#1\"}";
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(mala))
+                    .andExpect(status().isUnauthorized());
+        }
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"BRUTA@gamerevents.cl\",\"password\":\"Segura#2026\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value("Demasiados intentos fallidos. Intenta nuevamente en 15 minutos"));
+    }
+
+    @Test
+    void loginRechazaCredencialesDemasiadoLargas() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"jugador1@gamerevents.cl\",\"password\":\"" + "A".repeat(100) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detalles.password").exists());
+    }
+
+    @Test
+    void laApiEnviaCabecerasDeSeguridad() throws Exception {
+        mvc.perform(get("/api/inicio"))
+                .andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
+                .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+    }
+
+    @Test
+    void peticionesQueModificanDatosConCookiesExigenTokenCsrf() throws Exception {
+        String body = "{\"email\":\"jugador2@gamerevents.cl\",\"password\":\"Jugador2#2026\"}";
+        // Con una cookie del navegador y sin token CSRF: se rechaza
+        mvc.perform(post("/api/auth/login").cookie(new Cookie("JSESSIONID", "robada"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        // Las lecturas con cookies siguen funcionando
+        mvc.perform(get("/api/inicio").cookie(new Cookie("JSESSIONID", "robada"))).andExpect(status().isOk());
+        // Sin cookies (como el frontend, que envia el JWT en el header): funciona
+        login("jugador2@gamerevents.cl", "Jugador2#2026");
     }
 
     private String login(String email, String password) throws Exception {

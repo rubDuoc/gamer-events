@@ -6,13 +6,17 @@ import com.duoc.gamer_events.dto.TokenResponse;
 import com.duoc.gamer_events.dto.UsuarioResponse;
 import com.duoc.gamer_events.model.RegistroForm;
 import com.duoc.gamer_events.security.JwtService;
+import com.duoc.gamer_events.security.LogSeguro;
+import com.duoc.gamer_events.security.LoginIntentosService;
 import com.duoc.gamer_events.security.RefreshTokenService;
 import com.duoc.gamer_events.service.UsuarioService;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -23,6 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/auth")
 public class AuthApiController {
@@ -32,22 +37,34 @@ public class AuthApiController {
     private final RefreshTokenService refreshTokenService;
     private final UserDetailsService userDetailsService;
     private final UsuarioService usuarioService;
+    private final LoginIntentosService loginIntentos;
 
     public AuthApiController(AuthenticationManager authenticationManager, JwtService jwtService,
                              RefreshTokenService refreshTokenService, UserDetailsService userDetailsService,
-                             UsuarioService usuarioService) {
+                             UsuarioService usuarioService, LoginIntentosService loginIntentos) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.userDetailsService = userDetailsService;
         this.usuarioService = usuarioService;
+        this.loginIntentos = loginIntentos;
     }
 
-    // Valida las credenciales contra la BD y entrega el JWT y el token de renovacion; si fallan responde 401
+    // Valida las credenciales contra la BD y entrega el JWT y el token de renovacion; si fallan responde 401.
+    // Tras 5 intentos fallidos seguidos el correo queda bloqueado 15 minutos (429). Cada intento queda en el log.
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-        Authentication auth = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password()));
+        loginIntentos.verificar(request.email());
+        Authentication auth;
+        try {
+            auth = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password()));
+        } catch (AuthenticationException e) {
+            loginIntentos.fallido(request.email());
+            throw e;
+        }
+        loginIntentos.exitoso(request.email());
+        log.info("Login exitoso de {}", LogSeguro.limpiar(request.email()));
         return tokens((UserDetails) auth.getPrincipal());
     }
 
@@ -75,7 +92,9 @@ public class AuthApiController {
         if (usuarioService.existe(form.getEmail())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una cuenta con este correo");
         }
-        return UsuarioResponse.from(usuarioService.registrar(form));
+        UsuarioResponse creado = UsuarioResponse.from(usuarioService.registrar(form));
+        log.info("Nueva cuenta registrada: id={} con rol {}", creado.id(), creado.rol());
+        return creado;
     }
 
     private TokenResponse tokens(UserDetails usuario) {

@@ -2,6 +2,7 @@ package com.duoc.gamer_events.model;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,8 +22,9 @@ public class RegistroForm {
     @Size(max = 150, message = "El correo no puede superar 150 caracteres")
     private String email;
 
+    // Misma politica que la creacion de usuarios por el ADMIN (OWASP A07): antes solo se validaba el largo
     @NotBlank(message = "La contraseña es obligatoria")
-    @Size(min = 8, max = 64, message = "La contraseña debe tener entre 8 y 64 caracteres")
+    @Pattern(regexp = PoliticaPassword.REGEX, message = PoliticaPassword.MENSAJE)
     private String password;
 
     // Tipo de cuenta: falso = jugador (rol USER), verdadero = empresa (rol EMPRESA, gestiona marcas y publicidad)

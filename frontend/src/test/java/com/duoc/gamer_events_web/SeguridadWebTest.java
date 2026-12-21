@@ -87,7 +87,32 @@ class SeguridadWebTest {
         mvc.perform(formLogin().user("jugador1@gamerevents.cl").password("Jugador1#2026"))
                 .andExpect(authenticated().withUsername("jugador1@gamerevents.cl"));
         mvc.perform(formLogin().user("jugador1@gamerevents.cl").password("incorrecta"))
-                .andExpect(unauthenticated());
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Test
+    void correoBloqueadoPorIntentosMuestraAvisoDistinto() throws Exception {
+        when(backendClient.login("jugador1@gamerevents.cl", "Jugador1#2026"))
+                .thenThrow(HttpClientErrorException.create(HttpStatus.TOO_MANY_REQUESTS, "", null, null, null));
+
+        mvc.perform(formLogin().user("jugador1@gamerevents.cl").password("Jugador1#2026"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?bloqueado"));
+        mvc.perform(get("/login").param("bloqueado", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Demasiados intentos fallidos")));
+    }
+
+    @Test
+    void registroRechazaContrasenaDebil() throws Exception {
+        mvc.perform(post("/registro").with(csrf())
+                        .param("nombre", "Nuevo Gamer")
+                        .param("email", "nuevo@gamerevents.cl")
+                        .param("password", "12345678"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("mayuscula, minuscula, numero y simbolo")));
+        verify(backendClient, org.mockito.Mockito.never()).registrar(any(RegistroForm.class));
     }
 
     @Test
@@ -114,7 +139,7 @@ class SeguridadWebTest {
         mvc.perform(post("/registro").with(csrf())
                         .param("nombre", "Nuevo Gamer")
                         .param("email", "nuevo@gamerevents.cl")
-                        .param("password", "ClaveSegura123"))
+                        .param("password", "ClaveSegura#123"))
                 .andExpect(redirectedUrl("/login?registrado"));
 
         verify(backendClient).registrar(any(RegistroForm.class));
@@ -134,7 +159,7 @@ class SeguridadWebTest {
         mvc.perform(post("/registro").with(csrf())
                         .param("nombre", "Repetido")
                         .param("email", "jugador1@gamerevents.cl")
-                        .param("password", "ClaveSegura123"))
+                        .param("password", "ClaveSegura#123"))
                 .andExpect(status().isOk());
     }
 
@@ -163,7 +188,7 @@ class SeguridadWebTest {
         mvc.perform(post("/registro")
                         .param("nombre", "Atacante")
                         .param("email", "atacante@mail.com")
-                        .param("password", "ClaveSegura123"))
+                        .param("password", "ClaveSegura#123"))
                 .andExpect(status().isForbidden());
         verify(backendClient, never()).registrar(any());
     }

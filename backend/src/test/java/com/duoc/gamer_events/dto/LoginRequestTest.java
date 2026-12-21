@@ -11,5 +11,7 @@ class LoginRequestTest {
     void correoYContrasenaSonObligatorios() {
         assertThat(Validar.camposConError(new LoginRequest("", " "))).containsExactlyInAnyOrder("email", "password");
         assertThat(Validar.camposConError(new LoginRequest("ana@correo.cl", "Clave#2026"))).isEmpty();
+        assertThat(Validar.camposConError(new LoginRequest("a".repeat(150) + "@correo.cl", "x".repeat(65))))
+                .containsExactlyInAnyOrder("email", "password");
     }
 }

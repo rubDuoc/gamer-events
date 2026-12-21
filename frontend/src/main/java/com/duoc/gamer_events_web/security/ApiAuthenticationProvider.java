@@ -5,6 +5,7 @@ import com.duoc.gamer_events_web.client.Respuestas;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -31,6 +32,9 @@ public class ApiAuthenticationProvider implements AuthenticationProvider {
         try {
             Respuestas.Token respuesta = backendClient.login(email, password);
             return autenticacion(respuesta);
+        } catch (HttpClientErrorException.TooManyRequests e) {
+            // 429: el backend bloqueo el correo por demasiados intentos fallidos (proteccion contra fuerza bruta)
+            throw new LockedException("Demasiados intentos fallidos. Intenta nuevamente en 15 minutos");
         } catch (HttpClientErrorException e) {
             // 400 o 401 del backend: mismo mensaje, sin revelar si el correo existe
             throw new BadCredentialsException("Correo o contraseña incorrectos");
