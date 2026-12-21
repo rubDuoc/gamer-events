@@ -5,6 +5,7 @@
 --   jugador1@gamerevents.cl / Jugador1#2026  (USER)
 --   jugador2@gamerevents.cl / Jugador2#2026  (USER)
 --   admin@gamerevents.cl    / Admin#2026     (ADMIN)
+--   empresa@gamerevents.cl  / Empresa#2026   (EMPRESA)
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS gamer_events CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -20,7 +21,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     nombre                   VARCHAR(100) NOT NULL,
     email                    VARCHAR(150) NOT NULL,
     password                 VARCHAR(100) NOT NULL,
-    rol                      ENUM('ADMIN','USER') NOT NULL,
+    rol                      ENUM('ADMIN','USER','EMPRESA') NOT NULL,
     nombre_usuario           VARCHAR(30)  DEFAULT NULL,
     avatar                   VARCHAR(10)  DEFAULT NULL,
     notificar_por_email      BIT(1)       NOT NULL,
@@ -39,8 +40,10 @@ CREATE TABLE IF NOT EXISTS usuario_juegos (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS marcas (
-    id     BIGINT       NOT NULL AUTO_INCREMENT,
-    nombre VARCHAR(100) NOT NULL,
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    nombre        VARCHAR(100) NOT NULL,
+    descripcion   VARCHAR(300) DEFAULT NULL,
+    empresa_email VARCHAR(150) DEFAULT NULL,   -- empresa duena de la marca
     PRIMARY KEY (id),
     UNIQUE KEY uk_marcas_nombre (nombre)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -87,13 +90,14 @@ INSERT INTO usuarios (id, nombre, email, password, rol, nombre_usuario, avatar,
                       notificar_por_email, notificar_nuevos_eventos, notificar_recordatorios) VALUES
 (1, 'Jugador Uno',   'jugador1@gamerevents.cl', '$2a$10$L7gWF0.2XTY236XtRFccKuuWaC4E/9oDDPkDWP3Gpf4caD.nANcqq', 'USER',  NULL, '🎮', 1, 0, 0),
 (2, 'Jugador Dos',   'jugador2@gamerevents.cl', '$2a$10$6CTDzpRMt0Z464aXsZqdyeP.rAcXcLK9VyNyjdqnDMoqqK1ya12YW', 'USER',  NULL, '🎮', 1, 0, 0),
-(3, 'Administrador', 'admin@gamerevents.cl',    '$2a$10$A2/4Vi7BvHDkXxwLLSiqp.xcdMg0b9WdUHWQYSV24NXxjSbJSiJ3S', 'ADMIN', NULL, '🎮', 1, 0, 0);
+(3, 'Administrador', 'admin@gamerevents.cl',    '$2a$10$A2/4Vi7BvHDkXxwLLSiqp.xcdMg0b9WdUHWQYSV24NXxjSbJSiJ3S', 'ADMIN', NULL, '🎮', 1, 0, 0),
+(4, 'GameZone SpA',  'empresa@gamerevents.cl',  '$2a$10$xU4lBNwmsAStRofsARGv7OfZ4tW8whk5mKYGhQuM.09Gpzgu8eXTK', 'EMPRESA', NULL, '🎮', 1, 0, 0);
 
-INSERT INTO marcas (id, nombre) VALUES
-(1, 'PixelForge Perifericos'),
-(2, 'NovaByte Energy Drink'),
-(3, 'Titan Sillas Gamer'),
-(4, 'CloudPlay Streaming');
+INSERT INTO marcas (id, nombre, descripcion, empresa_email) VALUES
+(1, 'PixelForge Perifericos', 'Teclados, mouse y audifonos para competir.', 'empresa@gamerevents.cl'),
+(2, 'NovaByte Energy Drink', 'La bebida oficial de las maratones gamer.', 'empresa@gamerevents.cl'),
+(3, 'Titan Sillas Gamer', 'Sillas ergonomicas para largas sesiones de juego.', 'empresa@gamerevents.cl'),
+(4, 'CloudPlay Streaming', 'Transmite tus partidas en alta calidad.', 'empresa@gamerevents.cl');
 
 INSERT INTO eventos (id, nombre, categoria, fecha, hora, ubicacion, direccion, descripcion,
                      estacionamiento, locomocion_colectiva, servicio_comidas, alojamiento, destacado) VALUES
@@ -202,3 +206,45 @@ INSERT INTO compartidos (evento_id, usuario_id, red, fecha) VALUES
 (1, 1, 'SITIO', '2026-11-02 18:35:00'),
 (5, 2, 'SITIO', '2026-11-06 09:00:00'),
 (5, 2, 'WHATSAPP', '2026-11-06 09:01:00');
+
+-- ---------------------------------------------------------------------
+-- Evaluacion final: usuarios empresa (marcas y publicidad) y renovacion de tokens JWT
+-- ---------------------------------------------------------------------
+
+-- Secciones del sitio donde la empresa muestra la publicidad de cada marca
+CREATE TABLE IF NOT EXISTS marca_secciones (
+    marca_id BIGINT      NOT NULL,
+    seccion  ENUM('INICIO','EVENTOS') DEFAULT NULL,
+    KEY fk_marca_secciones_marca (marca_id),
+    CONSTRAINT fk_marca_secciones_marca FOREIGN KEY (marca_id) REFERENCES marcas (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Eventos en los que la marca estara presente
+CREATE TABLE IF NOT EXISTS marca_eventos (
+    marca_id  BIGINT NOT NULL,
+    evento_id BIGINT NOT NULL,
+    PRIMARY KEY (marca_id, evento_id),
+    CONSTRAINT fk_marca_eventos_marca FOREIGN KEY (marca_id) REFERENCES marcas (id) ON DELETE CASCADE,
+    CONSTRAINT fk_marca_eventos_evento FOREIGN KEY (evento_id) REFERENCES eventos (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tokens de renovacion: solo se guarda el hash SHA-256, nunca el token
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    token_hash    VARCHAR(64)  NOT NULL,
+    usuario_email VARCHAR(150) NOT NULL,
+    expira_en     DATETIME(6)  NOT NULL,
+    revocado      BIT(1)       NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_refresh_tokens_hash (token_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO marca_secciones (marca_id, seccion) VALUES
+(1, 'INICIO'), (1, 'EVENTOS'),
+(2, 'INICIO'),
+(3, 'INICIO'), (3, 'EVENTOS'),
+(4, 'INICIO');
+
+INSERT INTO marca_eventos (marca_id, evento_id) VALUES
+(1, 1), (1, 2),
+(2, 3);

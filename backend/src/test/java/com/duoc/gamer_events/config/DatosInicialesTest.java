@@ -1,5 +1,10 @@
 package com.duoc.gamer_events.config;
 
+import com.duoc.gamer_events.Datos;
+import org.springframework.data.domain.Sort;
+import java.util.List;
+import static org.mockito.ArgumentMatchers.any;
+
 import com.duoc.gamer_events.repository.EventoRepository;
 import com.duoc.gamer_events.repository.MarcaRepository;
 import com.duoc.gamer_events.repository.UsuarioRepository;
@@ -23,6 +28,8 @@ class DatosInicialesTest {
 
     @Test
     void cargaLosDatosSoloSiLaBaseEstaVacia() {
+        when(eventos.findAll(any(Sort.class))).thenReturn(List.of(Datos.evento(1L, null), Datos.evento(2L, null),
+                Datos.evento(3L, null)));
         datos.run();
         verify(usuarios).saveAll(anyList());
         verify(marcas).saveAll(anyList());
@@ -31,7 +38,7 @@ class DatosInicialesTest {
 
     @Test
     void noDuplicaDatosExistentes() {
-        when(usuarios.count()).thenReturn(3L);
+        when(usuarios.count()).thenReturn(4L);
         when(marcas.count()).thenReturn(4L);
         when(eventos.count()).thenReturn(6L);
         datos.run();

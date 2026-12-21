@@ -42,7 +42,10 @@
 
     <h2>Marcas asociadas</h2>
     <div class="marcas">
-        <div class="marca" th:each="m : ${marcas}" th:text="${m}">Marca</div>
+        <div class="marca" th:each="m : ${marcas}">
+            <span th:text="${m.nombre}">Marca</span>
+            <small class="meta" th:if="${m.descripcion}" th:text="${m.descripcion}">Descripción</small>
+        </div>
     </div>
 </main>
 </body>

@@ -27,7 +27,7 @@ class ApiAuthenticationProviderTest {
     @Test
     void autenticaConElJwtYLosRolesDelBackend() {
         when(backend.login("admin@correo.cl", "Admin#2026"))
-                .thenReturn(new Respuestas.Token("jwt", "Bearer", 3600, "admin@correo.cl", "Admin", List.of("ROLE_ADMIN")));
+                .thenReturn(new Respuestas.Token("jwt", "Bearer", 3600, "refresh", "admin@correo.cl", "Admin", List.of("ROLE_ADMIN")));
         Authentication auth = provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated("admin@correo.cl", "Admin#2026"));
         assertThat(((UsuarioSesion) auth.getPrincipal()).token()).isEqualTo("jwt");
         assertThat(auth.getAuthorities()).extracting(Object::toString).containsExactly("ROLE_ADMIN");

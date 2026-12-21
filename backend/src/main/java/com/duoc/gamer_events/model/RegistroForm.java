@@ -24,4 +24,7 @@ public class RegistroForm {
     @NotBlank(message = "La contraseña es obligatoria")
     @Size(min = 8, max = 64, message = "La contraseña debe tener entre 8 y 64 caracteres")
     private String password;
+
+    // Tipo de cuenta: falso = jugador (rol USER), verdadero = empresa (rol EMPRESA, gestiona marcas y publicidad)
+    private boolean empresa;
 }

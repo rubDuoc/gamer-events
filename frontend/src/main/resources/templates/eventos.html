@@ -40,6 +40,16 @@
             <a th:href="@{/eventos/{id}(id=${e.id})}">Ver detalle →</a>
         </article>
     </div>
+
+    <section th:unless="${#lists.isEmpty(publicidad)}">
+        <h2>Marcas que te acompañan</h2>
+        <div class="marcas">
+            <div class="marca" th:each="m : ${publicidad}">
+                <span th:text="${m.nombre}">Marca</span>
+                <small class="meta" th:if="${m.descripcion}" th:text="${m.descripcion}">Descripción</small>
+            </div>
+        </div>
+    </section>
 </main>
 </body>
 </html>

@@ -35,6 +35,16 @@
             <li th:classappend="${evento.servicioComidas} ? 'si' : 'no'">Servicio de comidas</li>
             <li th:classappend="${evento.alojamiento} ? 'si' : 'no'">Alojamiento</li>
         </ul>
+
+        <th:block th:unless="${#lists.isEmpty(marcas)}">
+            <h2>Marcas presentes</h2>
+            <div class="marcas">
+                <div class="marca" th:each="m : ${marcas}">
+                    <span th:text="${m.nombre}">Marca</span>
+                    <small class="meta" th:if="${m.descripcion}" th:text="${m.descripcion}">Descripción</small>
+                </div>
+            </div>
+        </th:block>
     </article>
 
     <!-- Fotos y videos -->

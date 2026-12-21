@@ -13,6 +13,7 @@
         <a th:href="@{/home}">Inicio</a>
         <a th:href="@{/eventos}">Eventos</a>
         <a th:href="@{/perfil}">Mi perfil</a>
+        <a th:href="@{/empresa/marcas}" sec:authorize="hasRole('EMPRESA')">Mis marcas</a>
         <th:block sec:authorize="hasRole('ADMIN')">
             <a th:href="@{/admin/usuarios}">Usuarios</a>
             <a th:href="@{/admin/comentarios}">Moderación</a>

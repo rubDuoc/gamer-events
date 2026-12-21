@@ -3,6 +3,8 @@ package com.duoc.gamer_events.config;
 import com.duoc.gamer_events.model.Evento;
 import com.duoc.gamer_events.model.Marca;
 import com.duoc.gamer_events.model.Rol;
+import com.duoc.gamer_events.model.Seccion;
+import org.springframework.data.domain.Sort;
 import com.duoc.gamer_events.repository.EventoRepository;
 import com.duoc.gamer_events.repository.MarcaRepository;
 import com.duoc.gamer_events.repository.UsuarioRepository;
@@ -12,11 +14,15 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 // Carga los datos de ejemplo en la base de datos la primera vez que se inicia la aplicacion
 @Component
 public class DatosIniciales implements CommandLineRunner {
+
+    private static final String EMPRESA = "empresa@gamerevents.cl";
 
     private final UsuarioRepository usuarioRepository;
     private final EventoRepository eventoRepository;
@@ -37,16 +43,31 @@ public class DatosIniciales implements CommandLineRunner {
             usuarioRepository.saveAll(List.of(
                     usuarioService.nuevoUsuario("Jugador Uno", "jugador1@gamerevents.cl", "Jugador1#2026", Rol.USER),
                     usuarioService.nuevoUsuario("Jugador Dos", "jugador2@gamerevents.cl", "Jugador2#2026", Rol.USER),
-                    usuarioService.nuevoUsuario("Administrador", "admin@gamerevents.cl", "Admin#2026", Rol.ADMIN)));
-        }
-        if (marcaRepository.count() == 0) {
-            marcaRepository.saveAll(List.of(
-                    new Marca("PixelForge Perifericos"), new Marca("NovaByte Energy Drink"),
-                    new Marca("Titan Sillas Gamer"), new Marca("CloudPlay Streaming")));
+                    usuarioService.nuevoUsuario("Administrador", "admin@gamerevents.cl", "Admin#2026", Rol.ADMIN),
+                    usuarioService.nuevoUsuario("GameZone SpA", EMPRESA, "Empresa#2026", Rol.EMPRESA)));
         }
         if (eventoRepository.count() == 0) {
             eventoRepository.saveAll(eventos());
         }
+        if (marcaRepository.count() == 0) {
+            marcaRepository.saveAll(marcas());
+        }
+    }
+
+    // Marcas de la empresa de prueba: secciones donde se publicitan y eventos donde estaran presentes
+    private List<Marca> marcas() {
+        List<Evento> eventos = eventoRepository.findAll(Sort.by("id"));
+        Marca pixel = new Marca("PixelForge Perifericos", "Teclados, mouse y audifonos para competir.", EMPRESA,
+                Set.of(Seccion.INICIO, Seccion.EVENTOS));
+        pixel.setEventos(new HashSet<>(eventos.subList(0, 2)));
+        Marca nova = new Marca("NovaByte Energy Drink", "La bebida oficial de las maratones gamer.", EMPRESA,
+                Set.of(Seccion.INICIO));
+        nova.setEventos(new HashSet<>(eventos.subList(2, 3)));
+        Marca titan = new Marca("Titan Sillas Gamer", "Sillas ergonomicas para largas sesiones de juego.", EMPRESA,
+                Set.of(Seccion.INICIO, Seccion.EVENTOS));
+        Marca cloud = new Marca("CloudPlay Streaming", "Transmite tus partidas en alta calidad.", EMPRESA,
+                Set.of(Seccion.INICIO));
+        return List.of(pixel, nova, titan, cloud);
     }
 
     private List<Evento> eventos() {

@@ -7,6 +7,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.equalTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,5 +36,18 @@ class EventoApiControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ubicaciones").isArray());
         mvc.perform(get("/api/eventos/1").header("Authorization", token)).andExpect(status().isOk());
         mvc.perform(get("/api/eventos/9999").header("Authorization", token)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void publicidadPorSeccionYMarcasDelEvento() throws Exception {
+        mvc.perform(get("/api/inicio")).andExpect(jsonPath("$.marcas[*].nombre", hasItem("NovaByte Energy Drink")));
+        mvc.perform(get("/api/publicidad").param("seccion", "EVENTOS"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].nombre", not(hasItem("NovaByte Energy Drink"))));
+        mvc.perform(get("/api/publicidad").param("seccion", "OTRA")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/publicidad")).andExpect(status().isBadRequest());
+        String token = "Bearer " + ApiLogin.jugador1(mvc);
+        mvc.perform(get("/api/eventos/1/marcas").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].nombre", hasItem("PixelForge Perifericos")));
+        mvc.perform(get("/api/eventos/1/marcas")).andExpect(status().isUnauthorized());
     }
 }

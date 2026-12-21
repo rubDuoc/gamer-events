@@ -20,7 +20,7 @@ class PerfilControllerTest {
 
     private final BackendClient backend = mock(BackendClient.class);
     private final PerfilController controller = new PerfilController(backend);
-    private final UsuarioSesion ana = new UsuarioSesion("ana@correo.cl", "Ana", "jwt");
+    private final UsuarioSesion ana = new UsuarioSesion("ana@correo.cl", "Ana", "jwt", null, null);
 
     @Test
     void guardaElPerfilSoloSiEsValido() {

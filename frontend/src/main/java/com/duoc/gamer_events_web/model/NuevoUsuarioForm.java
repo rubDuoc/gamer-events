@@ -29,6 +29,6 @@ public class NuevoUsuarioForm {
     private String password;
 
     @NotBlank(message = "El rol es obligatorio")
-    @Pattern(regexp = "USER|ADMIN", message = "Rol no valido")
+    @Pattern(regexp = "USER|ADMIN|EMPRESA", message = "Rol no valido")
     private String rol = "USER";
 }

@@ -20,11 +20,11 @@ class HomeControllerTest {
 
     @Test
     void elInicioUsaLaApiPublica() {
-        when(backend.inicio()).thenReturn(new Respuestas.Inicio(List.of(new Evento()), List.of(), List.of("Pixel")));
+        when(backend.inicio()).thenReturn(new Respuestas.Inicio(List.of(new Evento()), List.of(), List.of(new Respuestas.MarcaPublica("Pixel", "Perifericos"))));
         when(backend.compartidosRecientes()).thenReturn(List.of());
         Model model = new ConcurrentModel();
         assertThat(controller.home(model)).isEqualTo("home");
-        assertThat(model.getAttribute("marcas")).isEqualTo(List.of("Pixel"));
+        assertThat(model.getAttribute("marcas")).isEqualTo(List.of(new Respuestas.MarcaPublica("Pixel", "Perifericos")));
         assertThat(controller.login()).isEqualTo("login");
     }
 }

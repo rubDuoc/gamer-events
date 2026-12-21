@@ -55,7 +55,7 @@ class SeguridadWebTest {
 
     @BeforeEach
     void respuestasDelBackend() {
-        when(backendClient.inicio()).thenReturn(new Respuestas.Inicio(List.of(), List.of(), List.of("Marca")));
+        when(backendClient.inicio()).thenReturn(new Respuestas.Inicio(List.of(), List.of(), List.of(new Respuestas.MarcaPublica("Marca", null))));
         when(backendClient.filtros(TOKEN)).thenReturn(new Respuestas.Filtros(List.of("Torneo"), List.of("Santiago")));
         when(backendClient.eventos(eq(TOKEN), any(), any(), any())).thenReturn(List.of());
         when(backendClient.perfil(TOKEN)).thenReturn(new Perfil());
@@ -80,7 +80,7 @@ class SeguridadWebTest {
     @Test
     void loginValidaContraElBackend() throws Exception {
         when(backendClient.login("jugador1@gamerevents.cl", "Jugador1#2026")).thenReturn(
-                new Respuestas.Token(TOKEN, "Bearer", 3600, "jugador1@gamerevents.cl", "Jugador Uno", List.of("ROLE_USER")));
+                new Respuestas.Token(TOKEN, "Bearer", 3600, "refresh", "jugador1@gamerevents.cl", "Jugador Uno", List.of("ROLE_USER")));
         when(backendClient.login("jugador1@gamerevents.cl", "incorrecta"))
                 .thenThrow(HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "", null, null, null));
 
@@ -170,7 +170,25 @@ class SeguridadWebTest {
 
     private static UsernamePasswordAuthenticationToken sesion() {
         return UsernamePasswordAuthenticationToken.authenticated(
-                new UsuarioSesion("jugador1@gamerevents.cl", "Jugador Uno", TOKEN), null,
+                new UsuarioSesion("jugador1@gamerevents.cl", "Jugador Uno", TOKEN, null, null), null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));
+    }
+
+    @Test
+    void cerrarSesionRevocaElTokenDeRenovacionAunqueElBackendNoResponda() throws Exception {
+        UsuarioSesion usuario = new UsuarioSesion("jugador1@gamerevents.cl", "Jugador Uno", TOKEN, "refresh-1",
+                java.time.Instant.now().plusSeconds(900));
+        var auth = org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(
+                usuario, null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER")));
+        mvc.perform(post("/logout").with(csrf()).with(authentication(auth))).andExpect(redirectedUrl("/login?logout"));
+        verify(backendClient).cerrarSesion("refresh-1");
+
+        org.mockito.Mockito.doThrow(new org.springframework.web.client.ResourceAccessException("caido"))
+                .when(backendClient).cerrarSesion("refresh-1");
+        mvc.perform(post("/logout").with(csrf()).with(authentication(auth))).andExpect(redirectedUrl("/login?logout"));
+        // Una sesion sin token de renovacion no llama al backend
+        mvc.perform(post("/logout").with(csrf()).with(authentication(sesion()))).andExpect(redirectedUrl("/login?logout"));
+        mvc.perform(post("/logout").with(csrf())).andExpect(redirectedUrl("/login?logout"));
+        verify(backendClient, org.mockito.Mockito.times(2)).cerrarSesion(any());
     }
 }

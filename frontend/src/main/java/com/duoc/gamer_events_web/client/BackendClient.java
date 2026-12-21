@@ -2,6 +2,7 @@ package com.duoc.gamer_events_web.client;
 
 import com.duoc.gamer_events_web.model.Evento;
 import com.duoc.gamer_events_web.model.EventoForm;
+import com.duoc.gamer_events_web.model.MarcaForm;
 import com.duoc.gamer_events_web.model.NuevoUsuarioForm;
 import com.duoc.gamer_events_web.model.Perfil;
 import com.duoc.gamer_events_web.model.RegistroForm;
@@ -46,6 +47,22 @@ public class BackendClient {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("email", email, "password", password))
                 .retrieve().body(Respuestas.Token.class);
+    }
+
+    // Renueva el JWT con el token de renovacion (de un solo uso: la respuesta trae uno nuevo)
+    public Respuestas.Token renovar(String refreshToken) {
+        return restClient.post().uri("/api/auth/refresh")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("refreshToken", refreshToken))
+                .retrieve().body(Respuestas.Token.class);
+    }
+
+    // Al cerrar sesion el backend revoca el token de renovacion
+    public void cerrarSesion(String refreshToken) {
+        restClient.post().uri("/api/auth/logout")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("refreshToken", refreshToken))
+                .retrieve().toBodilessEntity();
     }
 
     public void registrar(RegistroForm form) {
@@ -239,6 +256,48 @@ public class BackendClient {
                 .headers(h -> h.setBearerAuth(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("oculto", oculto, "motivo", motivo == null ? "" : motivo))
+                .retrieve().toBodilessEntity();
+    }
+
+    // ---------------- Publicidad de las marcas
+    // Publico (sin token): marcas que la empresa eligio mostrar en una seccion del sitio
+    public List<Respuestas.MarcaPublica> publicidad(String seccion) {
+        return restClient.get().uri(uri -> uri.path("/api/publicidad").queryParam("seccion", seccion).build())
+                .retrieve().body(new ParameterizedTypeReference<List<Respuestas.MarcaPublica>>() { });
+    }
+
+    public List<Respuestas.MarcaPublica> marcasDelEvento(String token, Long eventoId) {
+        return restClient.get().uri("/api/eventos/{id}/marcas", eventoId)
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve().body(new ParameterizedTypeReference<List<Respuestas.MarcaPublica>>() { });
+    }
+
+    // ---------------- Empresa (solo EMPRESA): gestion de sus marcas
+    public List<Respuestas.Marca> misMarcas(String token) {
+        return restClient.get().uri("/api/empresa/marcas")
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve().body(new ParameterizedTypeReference<List<Respuestas.Marca>>() { });
+    }
+
+    public void crearMarca(String token, MarcaForm form) {
+        restClient.post().uri("/api/empresa/marcas")
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(form.aPeticion())
+                .retrieve().toBodilessEntity();
+    }
+
+    public void actualizarMarca(String token, Long marcaId, MarcaForm form) {
+        restClient.put().uri("/api/empresa/marcas/{id}", marcaId)
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(form.aPeticion())
+                .retrieve().toBodilessEntity();
+    }
+
+    public void eliminarMarca(String token, Long marcaId) {
+        restClient.delete().uri("/api/empresa/marcas/{id}", marcaId)
+                .headers(h -> h.setBearerAuth(token))
                 .retrieve().toBodilessEntity();
     }
 

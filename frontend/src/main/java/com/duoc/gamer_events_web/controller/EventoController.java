@@ -54,6 +54,7 @@ public class EventoController {
                          Model model) {
         Respuestas.Filtros filtros = backendClient.filtros(usuario.token());
         model.addAttribute("eventos", backendClient.eventos(usuario.token(), categoria, fecha, ubicacion));
+        model.addAttribute("publicidad", backendClient.publicidad("EVENTOS"));
         model.addAttribute("categorias", filtros.categorias());
         model.addAttribute("ubicaciones", filtros.ubicaciones());
         model.addAttribute("categoria", categoria);
@@ -99,6 +100,7 @@ public class EventoController {
         model.addAttribute("media", backendClient.media(usuario.token(), id));
         model.addAttribute("comentarios", backendClient.comentarios(usuario.token(), id));
         model.addAttribute("valoracion", backendClient.valoracion(usuario.token(), id));
+        model.addAttribute("marcas", backendClient.marcasDelEvento(usuario.token(), id));
         model.addAttribute("esAdmin", esAdmin(auth));
         model.addAttribute("puedeEditarMedia", esAdmin(auth) || usuario.email().equals(evento.getAutorEmail()));
         model.addAttribute("emailUsuario", usuario.email());

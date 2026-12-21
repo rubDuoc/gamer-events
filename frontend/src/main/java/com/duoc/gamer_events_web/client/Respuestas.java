@@ -12,11 +12,22 @@ public final class Respuestas {
     private Respuestas() {
     }
 
-    public record Token(String token, String tipo, long expiraEnSegundos, String email, String nombre,
-                        List<String> roles) {
+    public record Token(String token, String tipo, long expiraEnSegundos, String refreshToken, String email,
+                        String nombre, List<String> roles) {
     }
 
-    public record Inicio(List<Evento> proximos, List<Evento> destacados, List<String> marcas) {
+    public record Inicio(List<Evento> proximos, List<Evento> destacados, List<MarcaPublica> marcas) {
+    }
+
+    // Publicidad de una marca (secciones del sitio y eventos donde estara presente)
+    public record MarcaPublica(String nombre, String descripcion) {
+    }
+
+    // Marca completa: solo la ve la empresa duena
+    public record Marca(Long id, String nombre, String descripcion, List<String> secciones, List<EventoResumen> eventos) {
+    }
+
+    public record EventoResumen(Long id, String nombre) {
     }
 
     public record Filtros(List<String> categorias, List<String> ubicaciones) {
