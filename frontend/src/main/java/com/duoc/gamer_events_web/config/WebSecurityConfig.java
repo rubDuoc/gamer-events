@@ -4,14 +4,19 @@ import com.duoc.gamer_events_web.client.BackendClient;
 import com.duoc.gamer_events_web.security.ApiAuthenticationProvider;
 import com.duoc.gamer_events_web.security.RenovacionTokenFilter;
 import com.duoc.gamer_events_web.security.UsuarioSesion;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.client.RestClientException;
 
+import java.io.IOException;
 import java.time.Clock;
 
 @Configuration
@@ -38,6 +43,8 @@ public class WebSecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .defaultSuccessUrl("/eventos")
+                // Si el backend bloqueo el correo por intentos fallidos se muestra un aviso distinto
+                .failureHandler(WebSecurityConfig::loginFallido)
                 .permitAll()
             )
             // Renueva el JWT de la sesion antes de que expire
@@ -58,6 +65,13 @@ public class WebSecurityConfig {
                     + "frame-ancestors 'none'"))
             );
         return http.build();
+    }
+
+    // Correo bloqueado por intentos fallidos: /login?bloqueado; cualquier otro error: /login?error
+    static void loginFallido(HttpServletRequest request, HttpServletResponse response, AuthenticationException e)
+            throws IOException {
+        String destino = e instanceof LockedException ? "/login?bloqueado" : "/login?error";
+        response.sendRedirect(request.getContextPath() + destino);
     }
 
     static void revocar(BackendClient backendClient, org.springframework.security.core.Authentication auth) {

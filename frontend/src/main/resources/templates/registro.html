@@ -17,7 +17,9 @@
             <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
         </label>
         <label>Contraseña
-            <input type="password" th:field="*{password}" required minlength="8" maxlength="64">
+            <input type="password" th:field="*{password}" required minlength="8" maxlength="64"
+                   aria-describedby="reglas-password">
+            <small id="reglas-password">Entre 8 y 64 caracteres, con mayúscula, minúscula, número y símbolo.</small>
             <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
         </label>
         <label>Tipo de cuenta

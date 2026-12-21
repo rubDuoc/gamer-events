@@ -20,4 +20,15 @@ class RegistroFormTest {
         assertThat(validator.validate(form)).isEmpty();
         assertThat(form.getEmail()).isEqualTo("ana@correo.cl");
     }
+
+    @Test
+    void rechazaContrasenasSinMayusculaMinusculaNumeroOSimbolo() {
+        RegistroForm form = new RegistroForm();
+        form.setNombre("Ana");
+        form.setEmail("ana@correo.cl");
+        for (String debil : new String[]{"12345678", "password", "Password1", "PASSWORD#1", "password#1", "Pass#1"}) {
+            form.setPassword(debil);
+            assertThat(validator.validate(form)).as(debil).hasSize(1);
+        }
+    }
 }

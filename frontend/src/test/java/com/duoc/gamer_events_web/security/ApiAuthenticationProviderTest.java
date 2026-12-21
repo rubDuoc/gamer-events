@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.client.HttpClientErrorException;
@@ -42,6 +43,14 @@ class ApiAuthenticationProviderTest {
                 HttpClientErrorException.create(HttpStatus.UNAUTHORIZED, "Unauthorized", HttpHeaders.EMPTY, new byte[0], null));
         assertThatThrownBy(() -> provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated("ana@correo.cl", "mala")))
                 .isInstanceOf(BadCredentialsException.class).hasMessage("Correo o contraseña incorrectos");
+    }
+
+    @Test
+    void correoBloqueadoPorIntentosFallidos() {
+        when(backend.login("ana@correo.cl", "x")).thenThrow(
+                HttpClientErrorException.create(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", HttpHeaders.EMPTY, new byte[0], null));
+        assertThatThrownBy(() -> provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated("ana@correo.cl", "x")))
+                .isInstanceOf(LockedException.class).hasMessageContaining("15 minutos");
     }
 
     @Test
