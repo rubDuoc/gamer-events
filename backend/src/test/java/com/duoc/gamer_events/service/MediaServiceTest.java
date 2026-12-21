@@ -147,7 +147,8 @@ class MediaServiceTest {
         MediaService.Archivo a = new MediaService.Archivo(new byte[]{1, 2}, "image/png");
         MediaService.Archivo b = new MediaService.Archivo(new byte[]{1, 2}, "image/png");
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b).isNotEqualTo(new MediaService.Archivo(new byte[]{3}, "image/png"));
-        assertThat(a).isNotEqualTo("otro objeto");
+        Object otroTipo = "otro objeto";
+        assertThat(a).isNotEqualTo(otroTipo);
         assertThat(a.toString()).isEqualTo("Archivo[contentType=image/png, bytes=2]");
         assertThat(new MediaService.Archivo(null, "image/png").toString()).contains("bytes=0");
         assertThat(a).isNotEqualTo(new MediaService.Archivo(new byte[]{1, 2}, "image/jpeg"));
